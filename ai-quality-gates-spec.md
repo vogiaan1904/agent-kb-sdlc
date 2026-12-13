@@ -1,6 +1,6 @@
 # AI-Assisted Quality Gates for the SDLC: Design Spec (draft)
 
-Status: design draft from discussion, Dec 12 2026 (code graph updated Dec 13). No source code is involved; this is solution research and flow design.
+Status: design draft from discussion, Dec 12 2026 (impact index updated Dec 13). No source code is involved; this is solution research and flow design.
 
 ## 1. Problem
 
@@ -13,7 +13,7 @@ Status: design draft from discussion, Dec 12 2026 (code graph updated Dec 13). N
 
 ## 2. Short-term resources
 
-- A code graph, planned and not built yet (design in §11). Three separate repos: FE + BFF, service API + batches, infra (Terraform, k8s, Jenkins). Non-standard paths exist: the BFF runs SQL directly, and batches call the service API as well as SQL. SQL is mostly raw strings in the code.
+- An **impact index** (formerly "code graph"), planned and not built yet (design in §11). Three separate repos: FE + BFF, service API + batches, infra (Terraform, k8s, Jenkins). Non-standard paths exist: the BFF runs SQL directly, and batches call the service API as well as SQL. SQL is mostly raw strings in the code.
 - 3–4 incident reports (xlsx or free text, convertible to text).
 - Core members, the tech lead in particular, can give about 1h/week.
 
@@ -27,7 +27,8 @@ Status: design draft from discussion, Dec 12 2026 (code graph updated Dec 13). N
 | AI PR review | An industrial reviewer (Kuaishou) does better with call-flow context than with the diff alone, and a focused slice sometimes beats the full flow. It still caught only 20–31% of known bugs, and 75–88% of its comments were false alarms ([arXiv 2505.17928](https://arxiv.org/pdf/2505.17928)). | AI review is advisory only. A verifier pass is mandatory. Give it a focused graph slice. |
 | Incident retrieval | Retrieving past failure records (symptom, cause, fix linked) lifted diagnosis accuracy to 0.93, against 0.53 from documentation ([arXiv 2607.21911](https://arxiv.org/pdf/2607.21911)). | Structure the incidents as records and use them in every stage. |
 | Execution gates | Behaviour you check by running code beats an LLM's opinion. | Behaviour diffs on batches and dual-write are the strongest gate. |
-| Code graph | Cross-repo edges catch this class of bug. A compact dependency index cut a lookup from ~6,000 tokens to ~200 (Meta). | Query "what touches field X?" across screens, endpoints, batches, ES mappings and schedules. Over-predicting is fine, because the output says what to read. |
+| Impact index (code graph) | Cross-repo edges catch this class of bug. A compact dependency index cut a lookup from ~6,000 tokens to ~200 (Meta). | Query "what touches field X?" across screens, endpoints, batches, ES mappings and schedules. Over-predicting is fine, because the output says what to read. |
+| Graph tools vs grep | Parsed (AST) graphs beat LLM-extracted ones: 43/45 vs 38/45 correct at about 1/10 the cost ([arXiv 2601.08773](https://www.arxiv.org/pdf/2601.08773), one author, Java only). A graph tool won only on hidden-dependency tasks (+23 points), and the agent skipped it in 58% of runs ([arXiv 2602.20048](https://arxiv.org/html/2602.20048v1), one author, one 40-file app). Large companies (Glean, Kythe, SCIP) build code indexes from the compiler. | Graphs help in specific places, not in general. Use parsed or compiler edges only, and make the index lookup a fixed step rather than an optional tool. Don't expect a lower token bill. |
 | Edge cases | Models rarely raise some categories unless prompted. | Use an explicit taxonomy (§6). |
 | CI agent security | In April 2026, prompt injection in PR text made review agents from three vendors (Claude Code Security Review, Gemini CLI Action, Copilot Agent) leak CI secrets ([CSA note](https://labs.cloudsecurityalliance.org/research/csa-research-note-comment-control-github-prompt-injection-20/)). | Harden the headless CI job (§5, Phase 3). |
 | Legacy behaviour | Most incidents come from changing a rule nobody had written down. | Pin today's behaviour with characterization tests before changing undocumented code (§5, Phase 2). |
@@ -46,7 +47,7 @@ Human hand-offs (the tech lead's sign-off, the dev's PR) make the separation che
 ## 5. Flow
 
 ### Phase 1: Spec enrichment (tech lead), skill `grill-spec`
-- **Input:** PRD, design doc, domain knowledge files, incident records, and a code-graph slice (later).
+- **Input:** PRD, design doc, domain knowledge files, incident records, and an impact-index slice (later).
 - **Process:** the agent states what it believes the system does today, then grills the tech lead (and PM) on gaps, conflicts and the edge-case taxonomy.
 - **Output:** `case-sheet.md`, one per feature, committed to the tool repo:
   - **Scope:** domains, services, batches and data stores touched
@@ -93,7 +94,7 @@ skills/      grill-spec, plan-from-sheet, tests-from-sheet, characterize-legacy,
 knowledge/   domains/<domain>.md (start: catalog), edge-case-taxonomy.md, incidents/*.md
 sheets/      <feature-id>/case-sheet.md (versioned)
 ci/          headless Claude Code job definitions
-index/       extractor scripts, pinned Graphify config, and the built field index (storage still open, §10)
+index/       extractor scripts, pinned Graphify/SCIP config, and the built impact index (storage still open, §10)
 ```
 - Interactive skills (grilling, edge-case sweeps) run on the tech lead's and devs' machines.
 - The automatic review and behaviour diffs run in CI.
@@ -105,22 +106,33 @@ With only 3–4 incidents, a statistical backtest isn't possible. Replay each in
 ## 10. Open decisions
 1. Does missing `must-test` coverage block the merge from day one, or start as a warning?
 2. Sheet ownership after Phase 1: the tech lead only, or devs too with the tech lead's approval?
-3. ~~Code-graph tool choice~~: decided, see §11. Still to check: Graphify's support for our languages, `merge-graphs` id collisions, LSP in headless CI, and whether the ripgrep baseline already catches the incidents.
+3. ~~Impact-index tool choice~~: decided, see §11. Still to check: Graphify's support for our languages, `merge-graphs` id collisions, whether the repos build well enough for SCIP indexers, Graphify vs SCIP on the incident symbols, LSP in headless CI, and whether the ripgrep baseline already catches the incidents.
 4. Source of production-like data snapshots for the behaviour diffs.
-5. Where `graph.json` and the field index are stored: committed to the tool repo (recommended) or a GCS bucket.
+5. Where the code index (`graph.json` / SCIP) and the system link map are stored: committed to the tool repo (recommended) or a GCS bucket.
 6. When they are rebuilt: nightly plus a manual run (recommended) or on each merge.
 7. Which CI runs the index job and the PR review (Jenkins assumed, not confirmed).
 8. Whether the PR job saves the slice it gives Claude in its JSON report (recommended, for replays and audits).
 9. SQL dialect and the source of table schemas (migrations or a schema dump) for the SQL extractor.
 
-## 11. Code graph (decided Dec 12, revised Dec 13)
+## 11. Impact index (decided Dec 12, revised Dec 13; formerly "code graph")
 No tool, free or paid, answers "which screens, endpoints, batch SQL, ES mappings and schedules touch field X?" out of the box. Code-graph tools see calls and imports, not fields in SQL strings, ES mapping JSON, Datastore kinds or cron entries, and not HTTP calls between repos.
 
+**Name.** "Code graph" undersells what is needed and points to tools like Graphify. The **impact index** has two parts, read by the `impact-analysis` skill:
+- **Code index (per repo):** symbols, definitions and references, from a parser or the compiler (Graphify, SCIP, LSP). This is what Glean, Kythe and SCIP mean by a code index.
+- **System link map (across repos):** HTTP routes, tables and columns, Datastore/ES fields and schedules, built by our extractors (§11.2–11.3).
+
+Business rules are in neither part: they stay in the knowledge files and case sheets.
+
 ### 11.1 Layers
-0. **Baseline first:** ripgrep across the three repos cloned side by side, with name variants (camelCase, snake_case, the ES field name), replayed on the 3–4 incidents. It shows what a graph adds.
-1. **Graph inside each repo: [Graphify](https://github.com/Graphify-Labs/graphify)** (open source, Apache-2.0), with Claude Code LSP plugins as a fallback for precise references. Run `--code-only` so no code goes to an LLM; pin the version; keep `--strict` off (it blocks grep). Output: one `graph.json` per repo (nodes `id, label, source_file, source_location`; edges `source, target, relation, confidence`). Start with **service API + batches**.
-2. **Cross-repo field index (custom scripts + `impact-analysis` skill):** the scripts add the links Graphify can't see, written as `INFERRED` edges in the same format, and build `index/fields/<table.column | kind.field | es_index.field>.json`.
+0. **Baseline first:** ripgrep across the three repos cloned side by side, with name variants (camelCase, snake_case, the ES field name), replayed on the 3–4 incidents. It shows what an index adds.
+1. **Code index per repo: [Graphify](https://github.com/Graphify-Labs/graphify)** (open source, Apache-2.0), trialled next to **SCIP indexers** ([scip](https://github.com/sourcegraph/scip), Apache-2.0, compiler-based, no Sourcegraph needed; `scip print --json`, experimental SQLite export), with Claude Code LSP plugins as a fallback. Graphify needs no build; SCIP needs the project to build but resolves each reference to exactly one definition. Compare them on the incident symbols in API + batches. Graphify settings: `--code-only` so no code goes to an LLM; pin the version; keep `--strict` off (it blocks grep). Output: one `graph.json` per repo (nodes `id, label, source_file, source_location`; edges `source, target, relation, confidence`). Start with **service API + batches**.
+   - **Only EXTRACTED (or compiler) edges count in impact answers.** Graphify's INFERRED edges are guessed by name and produced false stub→stub links; the slice leaves them out or marks them "unconfirmed".
+2. **System link map (custom scripts + `impact-analysis` skill):** the scripts add the links the code index can't see, with their own provenance tag (`LINKED`, from a matched key), and build `index/fields/<table.column | kind.field | es_index.field>.json`.
 3. **Optional, later:** Sourcegraph (Enterprise from $16K/yr) or GitNexus (needs a commercial licence), only if incident replays show Layer 2 misses links.
+
+**The lookup is a fixed step, not an optional tool.** Agents often skip optional graph tools (58% of runs in arXiv 2602.20048). In CI, a script builds the slice and puts it into Claude's input. In `grill-spec`, the skill's first step always runs `impact-analysis`.
+
+**Later, optional:** database query logs can show which service actually writes which table, the way tracing confirms service links. Static parsing misses runtime-built calls.
 
 ### 11.2 Links by how code talks (every extractor runs on every code repo)
 | Mechanism | Match key | Links it finds |
@@ -138,14 +150,16 @@ No tool, free or paid, answers "which screens, endpoints, batch SQL, ES mappings
 - Concatenated or templated SQL: fill placeholders and try to parse. Whatever still fails goes on an **unparsed-SQL list** (a coverage measure, and where the agent must read the code); never drop it silently.
 - Needs: the dialect and the table schemas (DDL) (§10 item 9).
 
-### 11.4 Graphify limits we accept
+### 11.4 Code-index limits we accept
 - Cross-repo graphs exist only in the paid hosted app, which would send code off the work machine, so it is out.
 - `merge-graphs` combines two files; ids are relative to each repo's root, so prefix them by repo. Untested.
 - No HTTP route linking, and its `sql` extra reads schema files only, not SQL strings in code.
 - Fast-moving (v0.9.x); check `graph.json` `schema_version` in scripts. Benchmarks are self-reported with small samples.
+- SCIP: legacy vendor code may not build cleanly, and runtime-resolved calls (reflection, string-built SQL or URLs) are missed by any static index.
+- Expect fewer tool calls, not a lower bill; the published gains are small, single-author studies.
 
 ### 11.5 Two flows
-- **Build (one-time, one dev or the tech lead with Claude on the work machine):** baseline → Graphify on API + batches → extractors (SQL, routes, Datastore/ES, schedules), run on every repo early → index job → `impact-analysis` skill and the PR-job checkout → replay incidents → add FE + BFF, then infra links.
+- **Build (one-time, one dev or the tech lead with Claude on the work machine):** baseline → Graphify and SCIP trial on API + batches → extractors (SQL, routes, Datastore/ES, schedules), run on every repo early → index job → `impact-analysis` skill and the PR-job checkout → replay incidents → add FE + BFF, then infra links.
 - **Use (every feature and PR):** the index job rebuilds by itself; the tech lead and devs ask `impact-analysis` during grill-spec and coding; the PR job builds the slice for changed fields and runs the review. The team only maintains extractors when a new code pattern appears.
 
 **Setup:** interactive use through the skill and `.mcp.json` (graphify-mcp) in the tool repo; CI runs headless `claude -p` with the same config and the prebuilt graphs and index checked out next to the code.

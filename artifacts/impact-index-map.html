@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Code graph layers map</title>
-<meta name="claude:search" content="A one-page map of a code graph plan for AI quality gates across three repositories. Diagrams show how the repos and data stores link (HTTP, SQL, Datastore, Elasticsearch, schedules), where each layer runs (a developer's machine or CI jobs) and what it stores, the one-time build flow versus everyday team use, and the pull-request review path, plus a list of decided and open items. Similar to an architecture or deployment diagram.">
+<title>Impact index map</title>
+<meta name="claude:search" content="A one-page map of an impact index plan (a per-repo code index plus a cross-repo system link map) for AI quality gates across three repositories. Diagrams show how the repos and data stores link (HTTP, SQL, Datastore, Elasticsearch, schedules), where each layer runs (a developer's machine or CI jobs) and what it stores, the one-time build flow versus everyday team use, and the pull-request review path, plus a list of decided and open items. Similar to an architecture or deployment diagram.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a2540;--ink:#fff;--sky:#8fd3ff;--pink:#ff5c8a;--dim:#a9bccf;--line:rgba(143,211,255,.3)}
@@ -41,8 +41,8 @@ ul.st{list-style:none;padding:0;margin:14px 0 0;display:grid}
 </style></head><body>
 
 <section class="band"><div class="wrap">
-<h1>Code graph: how the three repos link, and what each layer keeps</h1>
-<p class="lead">Graphify maps each repo on its own. Our scripts add the links between repos, including the shortcuts (the BFF runs SQL directly, and batches call the API). The table/column is the hub where every writer and reader meets.</p>
+<h1>Impact index: how the three repos link, and what each layer keeps</h1>
+<p class="lead">The impact index has two parts. A <b>code index</b> per repo (Graphify or SCIP) gives exact references inside each repo. A <b>system link map</b>, built by our scripts, adds the links between repos, including the shortcuts (the BFF runs SQL directly, and batches call the API). The table/column is the hub where every writer and reader meets. Business rules stay in the knowledge files.</p>
 <nav class="scroll"><a href="#links">Links</a><a href="#where">Where it runs</a><a href="#flows">Build vs use</a><a href="#pr">At PR time</a><a href="#status">Decided and open</a></nav>
 <div class="key"><span>Standard path</span><span class="p">Non-standard shortcut</span><span class="o">Not decided yet</span><span class="g">Nothing stored</span></div>
 <figure id="links"><div class="scroll"><svg id="map" viewBox="0 0 1120 520" role="img" aria-label="Three repos and three data stores. FE calls BFF over HTTP, BFF calls API over HTTP and also writes SQL directly. Batches call the API over HTTP and run SQL. API writes Datastore and Elasticsearch. Infra schedules batches and holds the API base URL."></svg></div>
@@ -51,7 +51,7 @@ ul.st{list-style:none;padding:0;margin:14px 0 0;display:grid}
 
 <section class="band alt" id="where"><div class="wrap">
 <h2>Where each layer runs, and what it keeps</h2>
-<p>Three things are durable: one <code>graph.json</code> per repo, the field index, and the PR review output. Whatever Claude works out inside a session isn't kept.</p>
+<p>Three things are durable: the code index per repo, the system link map, and the PR review output. Whatever Claude works out inside a session isn't kept.</p>
 <figure><div class="scroll"><svg id="lanes" viewBox="0 0 1120 760" role="img" aria-label="Swimlane: rows are step 0 and layers 1 to 3; columns are the developer's machine, CI jobs and durable storage."></svg></div>
 <figcaption>Dashed boxes are placement choices that aren't decided yet (storage, rebuild trigger, LSP in headless CI, Layer 3 hosting). The recommended option is written in the box.</figcaption></figure>
 </div></section>
@@ -116,23 +116,23 @@ document.getElementById('map').innerHTML=m;
 
 /* lanes */
 const cols=[[150,'Dev / tech lead machine'],[480,'CI jobs'],[810,'Durable storage']];
-const rows=[[70,110,'Step 0','ripgrep baseline'],[200,130,'Layer 1','Graphify per repo'],[350,250,'Layer 2','cross-repo index'],[620,130,'Layer 3','optional, later']];
+const rows=[[70,110,'Step 0','ripgrep baseline'],[200,130,'Layer 1','code index per repo'],[350,250,'Layer 2','system link map'],[620,130,'Layer 3','optional, later']];
 let s=defs;
 s+=cols.map(([x,t])=>`<rect x="${x}" y="10" width="300" height="740" rx="10" fill="rgba(255,255,255,.03)"/><text x="${x+150}" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#8fd3ff">${esc(t)}</text>`).join('');
 s+=rows.map(([y,h,a,b])=>`<line x1="0" x2="1110" y1="${y-8}" y2="${y-8}" stroke="rgba(143,211,255,.25)"/><text x="10" y="${y+h/2-4}" font-size="16" font-weight="700" fill="#fff">${esc(a)}</text><text x="10" y="${y+h/2+16}" font-size="13" fill="#a9bccf">${esc(b)}</text>`).join('');
 s+=box(165,85,270,72,['ripgrep across 3 repos','name variants, replay incidents']);
 s+=box(825,85,270,72,['Finding in decisions-log.md','does a graph add anything?']);
 s+=arr('M435 121 L823 121','one-off result',630,113);
-s+=box(165,215,270,90,['Graphify skill / MCP','callers, affected, path','LSP plugin as fallback']);
-s+=box(495,215,270,90,['Graph build job','graphify extract --code-only','pinned version, per repo']);
-s+=box(825,215,270,90,['graph.json per repo','tool repo (recommended)','or bucket: open'],'o');
+s+=box(165,215,270,90,['Graphify or SCIP (trial both)','callers, references','EXTRACTED edges only']);
+s+=box(495,215,270,90,['Code index build job','graphify --code-only / scip','pinned version, per repo']);
+s+=box(825,215,270,90,['graph.json / index.scip','tool repo (recommended)','or bucket: open'],'o');
 s+=arr('M765 260 L823 260','writes',794,252);
-s+=box(495,365,270,90,['Index job','extractors on every repo:','HTTP, SQL, Datastore/ES, cron']);
+s+=box(495,365,270,90,['Link map job','extractors on every repo:','HTTP, SQL, Datastore/ES, cron']);
 s+=`<text x="630" y="474" text-anchor="middle" font-size="12.5" fill="#e6eef6">trigger: nightly + manual (recommended), open</text>`;
 s+=box(825,365,270,90,['index/fields/<table.column>.json','+ unparsed-SQL list','storage: same as graph.json'],'o');
 s+=arr('M765 410 L823 410','writes',794,402);
-s+=box(495,500,270,80,['PR review job','slice + other-writers check']);
-s+=box(165,500,270,80,['impact-analysis skill','reads a local clone of the index']);
+s+=box(495,500,270,80,['PR review job','script injects the slice']);
+s+=box(165,500,270,80,['impact-analysis skill','always the first step of grill-spec']);
 s+=arr('M960 455 L960 540 L767 540','checked out',880,532);
 s+=box(165,635,270,80,['Claude Code via MCP','interactive questions'],'o');
 s+=box(495,635,270,80,['Same MCP in claude -p','--mcp-config'],'o');
@@ -141,14 +141,14 @@ s+=arr('M765 675 L823 675','queries',794,667);
 document.getElementById('lanes').innerHTML=s;
 
 /* flows */
-const build=[['Baseline','ripgrep on the 3–4 incidents; note what text search finds'],['Learn Graphify on API + batches','--code-only, read GRAPH_REPORT.md, try callers/affected on an incident'],['Pin it and store graph.json','one build job; confirm our languages and merge-graphs id prefixes'],['Write the extractors','SQL (sqlglot over raw strings), HTTP routes and calls, Datastore/ES fields, schedules; run SQL on the BFF early'],['Index job + impact-analysis skill','builds index/fields/*.json; the PR job checks it out'],['Replay incidents, then widen','add FE + BFF links, then infra (base URLs, cron); Layer 3 only if misses remain']];
-const use=[['Jobs rebuild by themselves','graph.json per repo and the field index stay fresh'],['Tech lead, during grill-spec','asks impact-analysis what touches field X; the answer fills the case sheet scope'],['Dev, while coding','same skill, plus Graphify or LSP inside the repo'],['PR opened','CI builds the slice, runs the review and the other-writers check'],['Maintenance','update an extractor when a new code pattern appears; check the unparsed-SQL list; add new incidents to the replay set']];
+const build=[['Baseline','ripgrep on the 3–4 incidents; note what text search finds'],['Trial Graphify and SCIP on API + batches','Graphify --code-only needs no build; SCIP needs the repo to build. Compare references on the access-control incident'],['Pick one, pin it, store the code index','one build job; keep EXTRACTED or compiler edges only'],['Write the extractors','SQL (sqlglot over raw strings), HTTP routes and calls, Datastore/ES fields, schedules; run SQL on the BFF early'],['Link map job + impact-analysis skill','builds index/fields/*.json; CI injects the slice, grill-spec always calls it first'],['Replay incidents, then widen','add FE + BFF links, then infra (base URLs, cron); Layer 3 only if misses remain']];
+const use=[['Jobs rebuild by themselves','the code index and the system link map stay fresh'],['Tech lead, during grill-spec','asks impact-analysis what touches field X; the answer fills the case sheet scope'],['Dev, while coding','same skill, plus the code index or LSP inside the repo'],['PR opened','CI builds the slice, runs the review and the other-writers check'],['Maintenance','update an extractor when a new code pattern appears; check the unparsed-SQL list; add new incidents to the replay set']];
 const li=a=>a.map(([b,t],i)=>`<li><span class="n">${i+1}</span><div><b>${esc(b)}</b><small>${esc(t)}</small></div></li>`).join('');
 document.getElementById('build').innerHTML=li(build);
 document.getElementById('use').innerHTML=li(use);
 
 /* pr */
-const steps=[['PR opened','changes field X'],['CI checkout','code, graphs,','index, case sheet'],['impact-analysis','slice: every writer','and reader of X'],['Claude review','other-writers check,','probe tests, verifier'],['Output','PR comment +','JSON report']];
+const steps=[['PR opened','changes field X'],['CI checkout','code, impact index,','case sheet'],['impact-analysis','slice: every writer','and reader of X'],['Claude review','other-writers check,','probe tests, verifier'],['Output','PR comment +','JSON report']];
 let p=defs;const w=190,g=42;
 steps.forEach((t,i)=>{const x=10+i*(w+g);p+=box(x,40,w,110,t);if(i<4)p+=arr(`M${x+w} 95 L${x+w+g-2} 95`,'',0,0)});
 p+=`<text x="${10+4*(w+g)+w/2}" y="182" text-anchor="middle" font-size="13" fill="#8fd3ff">durable: on the PR + CI job</text>`;
@@ -158,7 +158,7 @@ document.getElementById('prf').innerHTML=p;
 /* status */
 const items=[
 ['d','Step 0: a ripgrep baseline replayed on the incidents comes first','It shows what a graph adds beyond text search.'],
-['d','Layer 1: Graphify per repo, --code-only and pinned, with LSP as a fallback','Apache-2.0 and parsed locally. Its cross-repo feature is paid and hosted, so it is out. Start with service API + batches.'],
+['d','Name: impact index = code index per repo + system link map across repos','Replaces "code graph". Business rules stay in the knowledge files and case sheets.'],['d','Layer 1: code index per repo, Graphify and SCIP trialled side by side, LSP as fallback','Both Apache-2.0 and local. Only EXTRACTED or compiler edges count; Graphify INFERRED edges are dropped or marked unconfirmed. Start with service API + batches.'],['d','The lookup is a fixed step, not an optional tool','CI injects the slice; grill-spec always runs impact-analysis first. Agents skipped an optional graph tool in 58% of runs in one study.'],
 ['d','Layer 2: our extractors add the cross-repo links, organised by mechanism','HTTP, SQL, Datastore/ES and schedules, run on every code repo. Table/column is the hub of the index.'],
 ['d','SQL: raw strings parsed with sqlglot, every column reference, plus an unparsed-SQL list','Lineage output alone misses columns used only in WHERE.'],
 ['d','CI review adds an other-writers check, and the taxonomy gets two entries','Write path that bypasses the service layer; partial payload on a full-replace write.'],
@@ -168,7 +168,7 @@ const items=[
 ['op','Which CI runs the jobs','Jenkins is assumed, not confirmed.'],
 ['op','Whether the PR job saves the slice','Recommended: yes, in the JSON report, so replays and audits see what Claude was shown.'],
 ['op','SQL dialect and source of table schemas','Migrations or a schema dump, needed for SELECT * and unqualified columns.'],
-['op','Checks to run while learning the tool','Graphify supports our languages; merge-graphs id collisions; LSP in headless CI.']];
+['op','Checks to run while learning the tools','Graphify supports our languages; merge-graphs id collisions; do the repos build for SCIP; LSP in headless CI.']];
 document.getElementById('st').innerHTML=items.map(([k,a,b])=>`<li><span class="tag ${k}">${k==='d'?'Decided':'Open'}</span><div><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:''}</div></li>`).join('');
 }
 </script>
