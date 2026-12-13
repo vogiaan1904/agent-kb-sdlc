@@ -1,0 +1,11 @@
+# System context (stable background)
+- Large, business-heavy legacy codebase, handed over from another vendor. No docs for the core features.
+- Catalog dual-writes to GCP Datastore and Elasticsearch.
+- 40+ batches running business logic with complex SQL.
+- Repos: three separate repos: FE + BFF, service API + batches, infra (Terraform, k8s, Jenkins).
+- Non-standard paths: the BFF runs SQL directly; batches call the service API and also run SQL. SQL is mostly raw strings in the code.
+- New features have PRDs, designs and release guides on Confluence. Core business rules and edge cases live in a few core members' heads.
+- Tech lead: holds the most business and technical knowledge, and acts as the reviewer in the gate flow. Core members can give about 1h/week.
+- Incidents: caused by partial understanding of business intent and code complexity, which leaves edge cases unhandled and missed in review. 3–4 incident reports exist (xlsx / free text).
+- Constraint: source code stays on the work machine. This project is design only.
+- Past incident (access control): when access control changed, the update-user step sent an incomplete payload, so some users lost access to features.

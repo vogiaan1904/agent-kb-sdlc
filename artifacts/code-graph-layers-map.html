@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code graph layers map</title>
+<meta name="claude:search" content="A one-page map of a code graph plan for AI quality gates across three repositories. Diagrams show how the repos and data stores link (HTTP, SQL, Datastore, Elasticsearch, schedules), where each layer runs (a developer's machine or CI jobs) and what it stores, the one-time build flow versus everyday team use, and the pull-request review path, plus a list of decided and open items. Similar to an architecture or deployment diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--ink:#fff;--sky:#8fd3ff;--pink:#ff5c8a;--dim:#a9bccf;--line:rgba(143,211,255,.3)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.alt{background:#0d2d4d}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 14px}
+h2{font-weight:600;font-size:24px;line-height:1.2;margin:0 0 8px}
+p{max-width:72ch;margin:0 0 12px}
+.lead{color:var(--dim);font-size:17px}
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;font-size:15px}
+nav a{color:var(--sky)}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;margin:12px 0 0;font-size:14px;color:var(--dim)}
+.key span::before{content:"";display:inline-block;width:22px;height:12px;margin-right:8px;vertical-align:-1px;border:1.5px solid var(--sky);border-radius:3px}
+.key .p::before{border:0;border-top:3px solid var(--pink);height:3px;vertical-align:3px}
+.key .o::before{border:1.5px dashed #e6eef6}
+.key .g::before{border:1.5px dotted var(--dim)}
+figure{margin:18px 0 0}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:880px;height:auto}
+figcaption{color:var(--dim);font-size:14px;margin-top:10px;max-width:90ch}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px;margin-top:18px}
+.flows h3{margin:0 0 4px;font-size:19px}
+.flows .who{color:var(--dim);font-size:14px;margin:0 0 12px}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:rgba(143,211,255,.06)}
+.steps .n{width:26px;height:26px;border-radius:50%;background:var(--sky);color:#0a2540;font-weight:700;font-size:14px;display:grid;place-items:center}
+.steps.use .n{background:var(--pink)}
+.steps b{font-weight:600}.steps small{display:block;color:var(--dim);font-size:14px}
+ul.st{list-style:none;padding:0;margin:14px 0 0;display:grid}
+.st li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.tag{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;height:fit-content;text-align:center}
+.d{background:var(--sky);color:#0a2540}.op{background:#e6eef6;color:#0a2540}
+.st b{font-weight:600}.st small{display:block;color:var(--dim);font-size:14px;margin-top:2px}
+</style></head><body>
+
+<section class="band"><div class="wrap">
+<h1>Code graph: how the three repos link, and what each layer keeps</h1>
+<p class="lead">Graphify maps each repo on its own. Our scripts add the links between repos, including the shortcuts (the BFF runs SQL directly, and batches call the API). The table/column is the hub where every writer and reader meets.</p>
+<nav class="scroll"><a href="#links">Links</a><a href="#where">Where it runs</a><a href="#flows">Build vs use</a><a href="#pr">At PR time</a><a href="#status">Decided and open</a></nav>
+<div class="key"><span>Standard path</span><span class="p">Non-standard shortcut</span><span class="o">Not decided yet</span><span class="g">Nothing stored</span></div>
+<figure id="links"><div class="scroll"><svg id="map" viewBox="0 0 1120 520" role="img" aria-label="Three repos and three data stores. FE calls BFF over HTTP, BFF calls API over HTTP and also writes SQL directly. Batches call the API over HTTP and run SQL. API writes Datastore and Elasticsearch. Infra schedules batches and holds the API base URL."></svg></div>
+<figcaption>Each arrow is a link one extractor finds, by mechanism: HTTP call ↔ route, SQL table/column, Datastore kind or ES field, schedule. Every extractor runs on every code repo, so the shortcuts in pink are found too.</figcaption></figure>
+</div></section>
+
+<section class="band alt" id="where"><div class="wrap">
+<h2>Where each layer runs, and what it keeps</h2>
+<p>Three things are durable: one <code>graph.json</code> per repo, the field index, and the PR review output. Whatever Claude works out inside a session isn't kept.</p>
+<figure><div class="scroll"><svg id="lanes" viewBox="0 0 1120 760" role="img" aria-label="Swimlane: rows are step 0 and layers 1 to 3; columns are the developer's machine, CI jobs and durable storage."></svg></div>
+<figcaption>Dashed boxes are placement choices that aren't decided yet (storage, rebuild trigger, LSP in headless CI, Layer 3 hosting). The recommended option is written in the box.</figcaption></figure>
+</div></section>
+
+<section class="band" id="flows"><div class="wrap">
+<h2>Two flows: building it once, then using it every day</h2>
+<p>Only the build flow needs engineering work. In daily use the jobs run by themselves and people just ask questions through the skill.</p>
+<div class="flows">
+<div><h3>Build (one-time)</h3><p class="who">One dev or the tech lead, with Claude on the work machine</p><ol class="steps" id="build"></ol></div>
+<div><h3>Use (every feature and PR)</h3><p class="who">The tech lead, the devs and CI</p><ol class="steps use" id="use"></ol></div>
+</div>
+</div></section>
+
+<section class="band alt" id="pr"><div class="wrap">
+<h2>At PR time, the index becomes a compact slice</h2>
+<p>When a PR changes field X, CI follows this path (Phase 3 of the spec).</p>
+<figure><div class="scroll"><svg id="prf" viewBox="0 0 1120 210" role="img" aria-label="PR flow: PR opened, CI checks out code, graphs and index, impact-analysis builds a slice, Claude reviews including the other-writers check and a verifier pass, output is a PR comment and JSON report."></svg></div>
+<figcaption>The other-writers check reads the index: when the diff changes a rule on a write, the agent asks whether every other writer of that table keeps the rule.</figcaption></figure>
+</div></section>
+
+<section class="band" id="status"><div class="wrap">
+<h2>Decided, and still needing your call</h2>
+<ul class="st" id="st"></ul>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const box=(x,y,w,h,lines,k)=>{
+  const st=k==='o'?'stroke="#e6eef6" stroke-dasharray="6 4" fill="rgba(255,255,255,.04)"':k==='g'?'stroke="#a9bccf" stroke-dasharray="2 4" fill="none"':k==='db'?'stroke="#8fd3ff" fill="rgba(143,211,255,.18)"':'stroke="#8fd3ff" fill="rgba(143,211,255,.10)"';
+  const t=lines.map((l,i)=>`<text x="${x+w/2}" y="${y+h/2+(i-(lines.length-1)/2)*18+5}" text-anchor="middle" font-size="${i?13:15}" font-weight="${i?400:600}" fill="${i?'#c9d8e6':'#fff'}">${esc(l)}</text>`).join('');
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" stroke-width="1.5" ${st}/>${t}`;
+};
+const arr=(d,lab,lx,ly,p)=>`<path d="${d}" fill="none" stroke="${p?'#ff5c8a':'#8fd3ff'}" stroke-width="${p?2.2:1.6}" marker-end="url(#${p?'ap':'a'})"/>`+(lab?`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="12.5" fill="${p?'#ff9ab5':'#c9d8e6'}">${esc(lab)}</text>`:'');
+const defs=`<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fd3ff"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff5c8a"/></marker></defs>`;
+const frame=(x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="rgba(255,255,255,.035)" stroke="rgba(143,211,255,.25)"/><text x="${x+14}" y="${y+24}" font-size="14" font-weight="700" fill="#8fd3ff">${esc(t)}</text>`;
+
+/* map */
+let m=defs;
+m+=frame(20,20,290,290,'Repo 1: FE + BFF')+frame(410,20,390,290,'Repo 2: service API + batches')+frame(830,20,270,290,'Repo 3: infra');
+m+=box(45,60,240,70,['FE screens','fetch / HTTP calls']);
+m+=box(45,200,240,80,['BFF','routes, HTTP client,','raw SQL strings']);
+m+=box(430,110,165,90,['Service API','routes, raw SQL,','Datastore + ES writes']);
+m+=box(620,110,160,90,['Batches (40+)','raw SQL,','HTTP calls to API']);
+m+=box(850,60,230,80,['k8s CronJob, Jenkins','schedules']);
+m+=box(850,190,230,80,['Env / k8s config','API base URL']);
+m+=box(110,400,270,90,['SQL database','table.column is the hub','every writer and reader meets here'],'db');
+m+=box(480,400,190,90,['GCP Datastore','kind.field'],'db');
+m+=box(740,400,200,90,['Elasticsearch','index.field'],'db');
+m+=arr('M165 130 L165 198','HTTP',192,170);
+m+=arr('M285 225 L428 160','HTTP',350,180);
+m+=arr('M620 165 L597 165','',0,0,1);
+m+=`<text x="608" y="225" text-anchor="middle" font-size="12.5" fill="#ff9ab5">batch → API (HTTP)</text>`;
+m+=arr('M850 100 L782 130','triggers',818,104);
+m+=arr('M850 230 L782 180','base URL',822,225);
+m+=arr('M140 280 L170 398','SQL (direct)',110,345,1);
+m+=arr('M470 200 L330 398','SQL',362,290);
+m+=arr('M680 200 L365 410','SQL',700,238);
+m+=arr('M545 200 L570 398','put',592,300);
+m+=arr('M585 200 L810 398','index (dual-write)',780,290);
+document.getElementById('map').innerHTML=m;
+
+/* lanes */
+const cols=[[150,'Dev / tech lead machine'],[480,'CI jobs'],[810,'Durable storage']];
+const rows=[[70,110,'Step 0','ripgrep baseline'],[200,130,'Layer 1','Graphify per repo'],[350,250,'Layer 2','cross-repo index'],[620,130,'Layer 3','optional, later']];
+let s=defs;
+s+=cols.map(([x,t])=>`<rect x="${x}" y="10" width="300" height="740" rx="10" fill="rgba(255,255,255,.03)"/><text x="${x+150}" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#8fd3ff">${esc(t)}</text>`).join('');
+s+=rows.map(([y,h,a,b])=>`<line x1="0" x2="1110" y1="${y-8}" y2="${y-8}" stroke="rgba(143,211,255,.25)"/><text x="10" y="${y+h/2-4}" font-size="16" font-weight="700" fill="#fff">${esc(a)}</text><text x="10" y="${y+h/2+16}" font-size="13" fill="#a9bccf">${esc(b)}</text>`).join('');
+s+=box(165,85,270,72,['ripgrep across 3 repos','name variants, replay incidents']);
+s+=box(825,85,270,72,['Finding in decisions-log.md','does a graph add anything?']);
+s+=arr('M435 121 L823 121','one-off result',630,113);
+s+=box(165,215,270,90,['Graphify skill / MCP','callers, affected, path','LSP plugin as fallback']);
+s+=box(495,215,270,90,['Graph build job','graphify extract --code-only','pinned version, per repo']);
+s+=box(825,215,270,90,['graph.json per repo','tool repo (recommended)','or bucket: open'],'o');
+s+=arr('M765 260 L823 260','writes',794,252);
+s+=box(495,365,270,90,['Index job','extractors on every repo:','HTTP, SQL, Datastore/ES, cron']);
+s+=`<text x="630" y="474" text-anchor="middle" font-size="12.5" fill="#e6eef6">trigger: nightly + manual (recommended), open</text>`;
+s+=box(825,365,270,90,['index/fields/<table.column>.json','+ unparsed-SQL list','storage: same as graph.json'],'o');
+s+=arr('M765 410 L823 410','writes',794,402);
+s+=box(495,500,270,80,['PR review job','slice + other-writers check']);
+s+=box(165,500,270,80,['impact-analysis skill','reads a local clone of the index']);
+s+=arr('M960 455 L960 540 L767 540','checked out',880,532);
+s+=box(165,635,270,80,['Claude Code via MCP','interactive questions'],'o');
+s+=box(495,635,270,80,['Same MCP in claude -p','--mcp-config'],'o');
+s+=box(825,635,270,80,['Sourcegraph or GitNexus','only if replays show misses'],'o');
+s+=arr('M765 675 L823 675','queries',794,667);
+document.getElementById('lanes').innerHTML=s;
+
+/* flows */
+const build=[['Baseline','ripgrep on the 3–4 incidents; note what text search finds'],['Learn Graphify on API + batches','--code-only, read GRAPH_REPORT.md, try callers/affected on an incident'],['Pin it and store graph.json','one build job; confirm our languages and merge-graphs id prefixes'],['Write the extractors','SQL (sqlglot over raw strings), HTTP routes and calls, Datastore/ES fields, schedules; run SQL on the BFF early'],['Index job + impact-analysis skill','builds index/fields/*.json; the PR job checks it out'],['Replay incidents, then widen','add FE + BFF links, then infra (base URLs, cron); Layer 3 only if misses remain']];
+const use=[['Jobs rebuild by themselves','graph.json per repo and the field index stay fresh'],['Tech lead, during grill-spec','asks impact-analysis what touches field X; the answer fills the case sheet scope'],['Dev, while coding','same skill, plus Graphify or LSP inside the repo'],['PR opened','CI builds the slice, runs the review and the other-writers check'],['Maintenance','update an extractor when a new code pattern appears; check the unparsed-SQL list; add new incidents to the replay set']];
+const li=a=>a.map(([b,t],i)=>`<li><span class="n">${i+1}</span><div><b>${esc(b)}</b><small>${esc(t)}</small></div></li>`).join('');
+document.getElementById('build').innerHTML=li(build);
+document.getElementById('use').innerHTML=li(use);
+
+/* pr */
+const steps=[['PR opened','changes field X'],['CI checkout','code, graphs,','index, case sheet'],['impact-analysis','slice: every writer','and reader of X'],['Claude review','other-writers check,','probe tests, verifier'],['Output','PR comment +','JSON report']];
+let p=defs;const w=190,g=42;
+steps.forEach((t,i)=>{const x=10+i*(w+g);p+=box(x,40,w,110,t);if(i<4)p+=arr(`M${x+w} 95 L${x+w+g-2} 95`,'',0,0)});
+p+=`<text x="${10+4*(w+g)+w/2}" y="182" text-anchor="middle" font-size="13" fill="#8fd3ff">durable: on the PR + CI job</text>`;
+p+=`<text x="${10+2*(w+g)+w/2}" y="182" text-anchor="middle" font-size="13" fill="#a9bccf">kept only if saved in the report (open)</text>`;
+document.getElementById('prf').innerHTML=p;
+
+/* status */
+const items=[
+['d','Step 0: a ripgrep baseline replayed on the incidents comes first','It shows what a graph adds beyond text search.'],
+['d','Layer 1: Graphify per repo, --code-only and pinned, with LSP as a fallback','Apache-2.0 and parsed locally. Its cross-repo feature is paid and hosted, so it is out. Start with service API + batches.'],
+['d','Layer 2: our extractors add the cross-repo links, organised by mechanism','HTTP, SQL, Datastore/ES and schedules, run on every code repo. Table/column is the hub of the index.'],
+['d','SQL: raw strings parsed with sqlglot, every column reference, plus an unparsed-SQL list','Lineage output alone misses columns used only in WHERE.'],
+['d','CI review adds an other-writers check, and the taxonomy gets two entries','Write path that bypasses the service layer; partial payload on a full-replace write.'],
+['d','Layer 3 is optional: Sourcegraph or GitNexus, only if replays show misses',''],
+['op','Where graph.json and the index are stored','Recommended: commit them to the tool repo. Alternative: a GCS bucket.'],
+['op','When they are rebuilt','Recommended: nightly plus a manual run. Alternative: on each merge in three pipelines.'],
+['op','Which CI runs the jobs','Jenkins is assumed, not confirmed.'],
+['op','Whether the PR job saves the slice','Recommended: yes, in the JSON report, so replays and audits see what Claude was shown.'],
+['op','SQL dialect and source of table schemas','Migrations or a schema dump, needed for SELECT * and unqualified columns.'],
+['op','Checks to run while learning the tool','Graphify supports our languages; merge-graphs id collisions; LSP in headless CI.']];
+document.getElementById('st').innerHTML=items.map(([k,a,b])=>`<li><span class="tag ${k}">${k==='d'?'Decided':'Open'}</span><div><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:''}</div></li>`).join('');
+}
+</script>
+</body></html>
